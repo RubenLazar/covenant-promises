@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Covenant Promises</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wght@400;600&family=Noto+Serif:wght@400;700&family=Noto+Serif+Hebrew:wght@400;600&display=swap">
+<style>
+/*
+VOICE: quiet, reverent, festive; scripture first.
+IDEA: a hand-turned devotional book, one passage revealed per click.
+PICTURE: the five drawn scenes of the Motion film, full frame.
+COLOUR and TYPE: cream, cranberry, pine and gold; Noto Serif Display with Noto Serif.
+LAYOUT: one 16:9 stage fitted to the window, slim progress dots and a hint below.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#EDE6D6,#14201A);--ink:light-dark(#1E4B38,#F6F0E4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.5 "Noto Serif",Georgia,serif}
+#view{position:fixed;inset:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#view:focus-visible{outline:3px solid #D4A537;outline-offset:-6px}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;--display:"Noto Serif Display","Noto Serif","Noto Serif Hebrew",Georgia,serif;--sans:"Noto Serif","Noto Serif Hebrew",Georgia,serif}
+.scn{position:absolute;inset:0;display:none;overflow:hidden}
+.scn.on{display:block}
+#ui{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 10px;background:rgba(246,240,228,.94);border:1px solid rgba(30,75,56,.35);border-radius:999px;box-shadow:0 4px 18px rgba(20,32,26,.28);color:#1E4B38;max-width:calc(100vw - 20px)}
+#dots{display:flex;gap:2px}
+#dots button{width:36px;height:40px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+#dots button::before{content:"";width:12px;height:12px;border-radius:50%;background:rgba(30,75,56,.38);transition:transform .2s}
+#dots button[aria-current=true]::before{background:#B8232F;transform:scale(1.3)}
+#dots button:focus-visible{outline:2px solid #D4A537;border-radius:50%}
+#hint{font-size:15px;color:#1E4B38;opacity:0;transition:opacity .4s;white-space:nowrap;padding:0 6px}
+#hint.show{opacity:1}
+.nav{width:40px;height:40px;border-radius:50%;border:1px solid rgba(30,75,56,.45);background:#FFFDF8;color:#1E4B38;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.nav:hover{background:#1E4B38;color:#F6F0E4}
+.nav:focus-visible{outline:2px solid #D4A537;outline-offset:2px}
+#fs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#fs[hidden]{display:none}
+.sep{width:1px;height:24px;background:rgba(30,75,56,.25)}
+@media(max-width:600px){#hint{display:none}}
+@media(prefers-reduced-motion:reduce){#dots button::before,#hint{transition:none}}
+
+/* the film's own styles */
+#stage { --ground:#F6F0E4; --main:#B8232F; --second:#1E4B38; --accent:#D4A537; color:var(--second); font-family:var(--sans, Georgia, serif) }
+.words { position:absolute; margin:0; display:flex; flex-direction:column; gap:22px } .words > * { margin:0 }
+.verse { font-family:var(--display, var(--sans, Georgia, serif)); font-size:46px; line-height:1.3; font-weight:400 }
+.ref { font-size:27px; letter-spacing:.1em; color:var(--main); text-transform:uppercase }
+.ground { position:absolute; inset:0; background:var(--ground) }
+#stage { --sky-top:color-mix(in srgb, var(--ground) 74%, var(--second)); --sky-low:color-mix(in srgb, var(--ground) 92%, var(--accent)); --hill-far:color-mix(in srgb, var(--ground) 62%, var(--second)); --hill-mid:color-mix(in srgb, var(--ground) 40%, var(--second)); --hill-near:var(--ground); --parch:color-mix(in srgb, var(--ground) 82%, var(--accent)); --parch-dark:color-mix(in srgb, var(--main) 55%, var(--second)); --rod:color-mix(in srgb, var(--second) 80%, var(--accent)); --stone:color-mix(in srgb, var(--second) 32%, var(--ground)); --stone-lit:color-mix(in srgb, var(--ground) 75%, var(--second)); --gold-lit:color-mix(in srgb, var(--accent) 88%, var(--main)); --wax:var(--main); --flame:var(--accent); --shade:color-mix(in srgb, var(--second) 25%, transparent); --star:var(--ground) }
+.art { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+.air { position:absolute; inset:0; background:linear-gradient(var(--sky-top), var(--sky-low) 80%) }
+.dawn { position:absolute; inset:0; background:linear-gradient(transparent 30%, color-mix(in srgb, var(--accent) 45%, transparent) 82%, color-mix(in srgb, var(--accent) 20%, transparent)); opacity:0 }
+.pool { position:absolute; border-radius:50%; background:radial-gradient(closest-side, color-mix(in srgb, var(--accent) 50%, transparent), transparent) }
+.edge { position:absolute; inset:0; background:radial-gradient(100% 90% at 50% 45%, transparent 60%, color-mix(in srgb, var(--second) 18%, transparent)) }
+.calm { position:absolute; top:0; bottom:0; width:58%; background:linear-gradient(90deg, color-mix(in srgb, var(--ground) 90%, transparent) 55%, transparent) }
+.calm.right { right:0; background:linear-gradient(270deg, color-mix(in srgb, var(--ground) 90%, transparent) 55%, transparent) }
+.tag { position:absolute; font-family:var(--display, var(--sans, Georgia, serif)); color:var(--main); white-space:nowrap; transform:translate(-50%,-50%) }
+.name { font-family:var(--display, var(--sans, Georgia, serif)); font-size:70px; line-height:1.1; color:var(--main); font-weight:600 }
+.list { font-size:31px; line-height:1.3; color:var(--second) }
+.promise-amen { color:var(--ground) !important }
+[class*="flame"] > path + path { fill:var(--accent) !important; opacity:1 !important }
+.spirit-dove > path:first-child, .spirit-dove-wing > path:first-child { fill:var(--ground) !important; stroke:var(--second); stroke-width:2.5 }
+.spirit-td { stroke:color-mix(in srgb, var(--second) 65%, var(--ground)) !important }
+.son-light circle:last-child { fill:var(--ground) !important }
+.child-star path + path, .child-star circle { fill:var(--main) !important }
+</style>
+</head>
+<body>
+<div id="view" tabindex="0" role="button" aria-label="Făgăduințele legământului. Click sau săgeata dreapta pentru a continua."><div id="stage"></div></div>
+<div id="ui"><button class="nav" id="prev" type="button" aria-label="Pasajul anterior">&#8249;</button><div id="dots" role="group" aria-label="Pasaje"></div><button class="nav" id="next" type="button" aria-label="Pasajul următor">&#8250;</button><span id="hint">Click pentru a continua</span><span class="sep" aria-hidden="true"></span><button class="nav" id="fs" type="button" aria-label="Ecran complet" title="Ecran complet (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="fs-out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" style="display:none"/></svg></button></div>
+<script>
+{
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const seg = (t, a, b) => clamp01((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+const eo = x => 1 - Math.pow(1 - x, 3);
+const ei = x => x * x * x;
+const eio = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eob = (x, o = 1.4) => { const c = o + 1; return 1 + c * Math.pow(x - 1, 3) + o * Math.pow(x - 1, 2); };
+const rng = seed => { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const breathe = (t, amt, period) => 1 + amt * Math.sin(2 * Math.PI * t / period);
+const TextFx = {
+  fadeFromRight(el, t, t0, o = {}) {
+    const st = o.stagger ?? 0.11, d = o.dur ?? 0.5, dx = o.dx ?? 28;
+    if (!el._w) {
+      const words = el.textContent.split(' ');
+      el.textContent = '';
+      el._w = words.map((w, i) => { const s = document.createElement('span'); s.textContent = w; s.style.display = 'inline-block'; el.appendChild(s); if (i < words.length - 1) el.appendChild(document.createTextNode(' ')); return s; });
+    }
+    el._w.forEach((s, i) => { const p = eo(seg(t, t0 + i * st, t0 + i * st + d)); s.style.opacity = p; s.style.transform = 'translateX(' + ((1 - p) * dx).toFixed(1) + 'px)'; });
+  },
+};
+const defs = {};
+const kit = { seg, lerp, eo, ei, eio, eob, clamp01, rng, breathe, TextFx, W: 1920, H: 1080,
+  scene(id, def) { defs[id] = def; },
+  h(html) { const tp = document.createElement('template'); tp.innerHTML = html.trim(); return tp.content.firstElementChild; } };
+
+window.W = {
+  stars(kit, seed, n, h) {
+    const r = kit.rng(seed), list = Array.from({ length: n }, () => ({ x: r() * 1920, y: r() * h, s: 1.4 + r() * 3, p: r() * 6.28, f: 0.25 + r() * 0.5, v: 14 + r() * 22 }));
+    const H = Math.max(h, 900);
+    return {
+      markup: '<g class="stars">' + list.map(p => '<circle cx="' + p.x.toFixed(0) + '" cy="' + p.y.toFixed(0) + '" r="' + p.s.toFixed(1) + '" style="fill:var(--star, var(--second))"/>').join('') + '</g>',
+      bind(g) { list.forEach((p, i) => { p.el = g.children[i]; }); },
+      render(t, fade) {
+        const f = fade == null ? 1 : fade;
+        for (const p of list) {
+          const y = ((p.y + p.v * t) % H + H) % H;
+          p.el.setAttribute('cy', y.toFixed(1));
+          p.el.setAttribute('cx', (p.x + 14 * Math.sin(t * p.f + p.p)).toFixed(1));
+          p.el.style.opacity = (f * 0.9 * Math.sin(Math.PI * y / H)).toFixed(3);
+        }
+      },
+    };
+  },
+  ridge(kit, seed, y, amp, fill, cls) {
+    const r = kit.rng(seed); let d = 'M-40 ' + y;
+    for (let x = -40; x < 1960; x += 240) { const nx = x + 240, cy = y - amp * (0.3 + r()), ny = y - amp * 0.4 * r(); d += ' Q' + (x + 120) + ' ' + cy.toFixed(0) + ' ' + nx + ' ' + ny.toFixed(0); }
+    return '<path class="' + cls + '" d="' + d + ' V1120 H-40 Z" style="fill:' + fill + '"/>';
+  },
+  hills(kit, seed, cls) {
+    return '<g class="' + cls + '">' + W.ridge(kit, seed, 820, 120, 'var(--hill-far)', cls + '-far') + W.ridge(kit, seed + 3, 900, 90, 'var(--hill-mid)', cls + '-mid') + W.ridge(kit, seed + 7, 990, 60, 'var(--ground)', cls + '-near') + '</g>';
+  },
+  motes(kit, seed, n, x0, x1, yTop, yBot) {
+    const r = kit.rng(seed), list = Array.from({ length: n }, () => ({ x: x0 + r() * (x1 - x0), at: r() * 8, sp: 6 + r() * 6, s: 1.5 + r() * 3, w: r() * 6.28 }));
+    return {
+      markup: '<g class="motes">' + list.map(() => '<circle style="fill:var(--gold-lit)"/>').join('') + '</g>',
+      bind(g) { list.forEach((p, i) => { p.el = g.children[i]; }); },
+      render(t, fade) {
+        const f = fade == null ? 1 : fade;
+        for (const p of list) {
+          const q = (((t + p.at) / p.sp) % 1 + 1) % 1, y = yBot - (yBot - yTop) * q;
+          p.el.setAttribute('cx', (p.x + 18 * Math.sin(t * 0.6 + p.w)).toFixed(1));
+          p.el.setAttribute('cy', y.toFixed(1));
+          p.el.setAttribute('r', p.s.toFixed(1));
+          p.el.style.opacity = (f * Math.sin(q * Math.PI) * 0.8).toFixed(3);
+        }
+      },
+    };
+  },
+  flame(cls) {
+    return '<g class="' + cls + '"><path d="M0 0 C-26 -10 -30 -44 -6 -74 C-4 -54 8 -50 10 -66 C28 -44 26 -10 0 0 Z" style="fill:var(--main)"/><path d="M0 -4 C-12 -10 -14 -30 -2 -46 C4 -32 14 -26 6 -6 Z" style="fill:var(--second);opacity:.85"/></g>';
+  },
+};
+
+/* ---------- 1. 2 Corinthians 1:20 ---------- */
+(function (kit) {
+const { seg, eo, eio, eob, lerp, TextFx } = kit;
+Object.assign(W, {
+  scroll(cls, x, y, h) {
+    let lines = '';
+    for (let i = 0; i < 5; i++) lines += '<path class="' + cls + '-ln" style="fill:none;stroke:var(--parch-dark);stroke-width:5;stroke-linecap:round;opacity:.55"/>';
+    return '<g class="' + cls + '" transform="translate(' + x + ' ' + y + ')">' +
+      '<rect class="' + cls + '-sheet" x="0" y="0" width="40" height="' + h + '" style="fill:var(--parch)"/>' +
+      '<rect class="' + cls + '-shadow" x="0" y="' + (h - 14) + '" width="40" height="14" style="fill:var(--parch-dark);opacity:.35"/>' +
+      '<g class="' + cls + '-lines">' + lines + '</g>' +
+      '<g><rect x="-16" y="-22" width="32" height="' + (h + 44) + '" rx="14" style="fill:var(--rod)"/><rect x="-6" y="-34" width="12" height="' + (h + 68) + '" rx="6" style="fill:var(--gold-lit)"/><rect x="-12" y="-18" width="8" height="' + (h + 36) + '" rx="4" style="fill:var(--gold-lit);opacity:.35"/></g>' +
+      '<g class="' + cls + '-rod2"><rect x="-16" y="-22" width="32" height="' + (h + 44) + '" rx="14" style="fill:var(--rod)"/><rect x="-6" y="-34" width="12" height="' + (h + 68) + '" rx="6" style="fill:var(--gold-lit)"/></g></g>';
+  },
+});
+kit.scene('promise', {
+  init(kit) {
+    this.stars = W.stars(kit, 11, 150, 760);
+    this.motes = W.motes(kit, 5, 22, 1000, 1880, 180, 1000);
+    let stones = '';
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 7; i++) {
+      const x = 1060 + i * 118 + row * 30, y = row ? 1000 : 918;
+      stones += '<g><rect x="' + x + '" y="' + y + '" width="86" height="40" rx="16" style="fill:var(--stone)"/><rect x="' + (x + 10) + '" y="' + (y + 4) + '" width="60" height="8" rx="4" style="fill:var(--stone-lit);opacity:.5"/></g>';
+    }
+    kit.stage.append(kit.h('<div class="ground"><div class="air"></div>' +
+      '<svg class="art promise-far" viewBox="0 0 1920 1080">' + this.stars.markup + W.hills(kit, 2, 'promise-hills') + '</svg>' +
+      '<div class="pool promise-pool" style="left:1030px;top:130px;width:700px;height:700px"></div>' +
+      '<svg class="art promise-mid" viewBox="0 0 1920 1080">' +
+        '<g class="promise-pieces">' + stones + '<path d="M1040 978 H1900" style="stroke:var(--gold-lit);stroke-width:2;opacity:.25;stroke-dasharray:6 14"/></g>' +
+        W.scroll('promise-old', 1120, 300, 140) + W.scroll('promise-new', 1120, 520, 140) +
+        '<path class="promise-cord" pathLength="1" d="M1380 270 V690 M1100 480 C1060 480 1060 268 1120 268 H1640 C1700 268 1700 692 1640 692 H1120 C1060 692 1060 480 1100 480" style="fill:none;stroke:var(--main);stroke-width:7;stroke-linecap:round;stroke-dasharray:1 1"/>' +
+        '<g class="promise-pot"><path d="M-26 0 L26 0 L18 34 H-18 Z" style="fill:var(--rod)"/><rect x="-30" y="-6" width="60" height="10" rx="5" style="fill:var(--gold-lit)"/><g class="promise-fl">' + W.flame('promise-flame') + '</g></g>' +
+        '<g class="promise-seal"><circle r="64" style="fill:var(--wax)"/><circle r="50" style="fill:none;stroke:var(--parch-dark);stroke-width:4"/><path d="M-58 18 Q-70 40 -50 56 M52 -40 Q74 -30 62 -6" style="fill:none;stroke:var(--wax);stroke-width:12;stroke-linecap:round"/></g>' +
+        this.motes.markup + '</svg>' +
+      '<div class="tag promise-heb" style="left:1250px;top:205px;font-size:50px" lang="he">בְּרִית</div><div class="tag promise-gr" style="left:1520px;top:205px;font-size:46px" lang="el">διαθήκη</div>' +
+      '<div class="tag promise-amen" style="left:1380px;top:478px;font-size:36px;color:var(--second)">Amin</div>' +
+      '<div class="calm" style="left:0"></div><div class="edge"></div>' +
+      '<div class="words" style="left:110px;top:200px;width:780px"><p class="verse promise-v">„Căci făgăduințele lui Dumnezeu, oricâte ar fi ele, toate în El sunt «da»; de aceea și «Amin» pe care-l spunem noi, prin El, este spre slava lui Dumnezeu.”</p><p class="ref promise-r">2 Corinteni 1:20</p></div></div>'));
+    const q = (s) => kit.stage.querySelector(s), qa = (s) => [...kit.stage.querySelectorAll(s)];
+    this.stars.bind(q('.stars'));
+    this.motes.bind(q('.motes'));
+    this.scrolls = ['old', 'new'].map(n => ({ sheet: q('.promise-' + n + '-sheet'), sh: q('.promise-' + n + '-shadow'), rod: q('.promise-' + n + '-rod2'), lines: qa('.promise-' + n + '-ln') }));
+    Object.assign(this, { far: q('.promise-far'), mid: q('.promise-mid'), cord: q('.promise-cord'), pot: q('.promise-pot'), fl: q('.promise-fl'), seal: q('.promise-seal'), amen: q('.promise-amen'),
+      heb: q('.promise-heb'), gr: q('.promise-gr'), pool: q('.promise-pool'), verse: q('.promise-v'), ref: q('.promise-r') });
+    this.mid.style.transformOrigin = '1380px 560px';
+  },
+  render(t) {
+    const push = eio(seg(t, 0, 22));
+    this.far.style.transform = 'scale(' + lerp(1.0, 1.02, push) + ')';
+    this.mid.style.transform = 'scale(' + lerp(1.0, 1.05, push) + ')';
+    this.stars.render(t);
+    this.motes.render(t, 0.4 + 0.6 * seg(t, 13, 16));
+    [[-0.4, 3.6], [1.2, 5.2]].forEach(([a, b], i) => {
+      const s = this.scrolls[i], w = lerp(40, 520, eio(seg(t, a, b)));
+      s.sheet.setAttribute('width', w.toFixed(1));
+      s.sh.setAttribute('width', w.toFixed(1));
+      s.rod.setAttribute('transform', 'translate(' + w.toFixed(1) + ' 0)');
+      s.lines.forEach((ln, j) => { const len = Math.max(0, w - 60 - (j % 2) * 40); ln.setAttribute('d', 'M30 ' + (26 + j * 22) + ' h' + len.toFixed(1)); ln.style.opacity = len > 4 ? 0.55 : 0; });
+    });
+    this.cord.style.strokeDashoffset = (1 - eio(seg(t, 5.6, 8.4))).toFixed(4);
+    const p = seg(t, 8.6, 15), px = lerp(980, 1940, eio(p));
+    this.pot.setAttribute('transform', 'translate(' + px.toFixed(1) + ' ' + (946 + 3 * Math.sin(t * 2.2)).toFixed(1) + ')');
+    this.pot.style.opacity = Math.min(seg(t, 8.6, 9.4), 1 - seg(t, 14.4, 15));
+    this.fl.setAttribute('transform', 'translate(0 -6) scale(' + (1 + 0.08 * Math.sin(t * 6.5)).toFixed(3) + ' ' + (1 + 0.12 * Math.sin(t * 5.1 + 1)).toFixed(3) + ') rotate(' + (4 * Math.sin(t * 3.3)).toFixed(2) + ')');
+    const st = seg(t, 15.2, 15.9), sc = t < 15.2 ? 1.9 : lerp(1.9, 1, eob(st, 1.7));
+    this.seal.setAttribute('transform', 'translate(1380 480) scale(' + sc.toFixed(3) + ')');
+    this.seal.style.opacity = eo(seg(t, 15.2, 15.5));
+    this.amen.style.opacity = eo(seg(t, 15.9, 16.6));
+    this.amen.style.transform = 'translate(-50%,-50%) scale(' + kit.breathe(t, 0.015, 3) + ')';
+    const g = eo(seg(t, 2, 4.5)) * (0.32 + 0.06 * Math.sin(t * 2.1));
+    this.heb.style.opacity = g;
+    this.gr.style.opacity = eo(seg(t, 3, 5.5)) * (0.32 + 0.06 * Math.sin(t * 2.1 + 1.5));
+    this.pool.style.opacity = 0.3 + 0.45 * eo(seg(t, 15.2, 17.5)) + 0.05 * Math.sin(t * 0.9);
+    TextFx.fadeFromRight(this.verse, t, -0.5);
+    this.ref.style.opacity = eo(seg(t, 3.6, 4.4));
+  },
+});
+})(kit);
+
+/* ---------- 2. Jeremiah 31:33 ---------- */
+(function (kit) {
+const { seg, eo, ei, eio, eob, lerp, TextFx } = kit;
+kit.scene('heart', {
+  init(kit) {
+    this.stars = W.stars(kit, 23, 150, 720);
+    this.motes = W.motes(kit, 9, 16, 220, 860, 220, 860);
+    const L = 'M0 300 V80 Q0 0 90 0 L80 60 L100 130 L78 200 L96 300 Z', R = 'M90 0 Q180 0 180 80 V300 H96 L78 200 L100 130 L80 60 Z', CR = 'M90 0 L80 60 L100 130 L78 200 L96 300';
+    const eng = (x0, x1) => [70, 110, 150, 190, 230, 260].map(y => '<path d="M' + x0 + ' ' + y + ' H' + x1 + '" style="stroke:var(--stone-lit);stroke-width:6;stroke-linecap:round;opacity:.45"/>').join('');
+    const tablet = (cls, x) => '<g transform="translate(' + x + ' 340)"><g class="' + cls + '-l"><path d="' + L + '" style="fill:var(--stone)"/>' + eng(24, 66) + '<path d="M10 290 V82 Q10 14 80 8" style="fill:none;stroke:var(--stone-lit);stroke-width:5;opacity:.5"/></g><g class="' + cls + '-r"><path d="' + R + '" style="fill:var(--stone)"/>' + eng(110, 156) + '</g><path class="' + cls + '-c heart-crack" pathLength="1" d="' + CR + '" style="fill:none;stroke:var(--gold-lit);stroke-width:5;stroke-dasharray:1 1"/></g>';
+    const script = [-60, -25, 10, 45].map((y, i) => '<path class="heart-sc" pathLength="1" d="M' + (-110 + i * 16) + ' ' + y + ' q14 -14 28 0 t28 0 t28 0 t28 0 t28 0 t28 0' + (i < 2 ? ' t28 0' : '') + '" style="fill:none;stroke:var(--ground);stroke-width:5;stroke-linecap:round;opacity:.6;stroke-dasharray:1 1"/>').join('');
+    const sparkle = (x, y, s) => '<path d="M' + x + ' ' + (y - s) + ' Q' + x + ' ' + y + ' ' + (x + s) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y + s) + ' Q' + x + ' ' + y + ' ' + (x - s) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y - s) + ' Z" style="fill:var(--gold-lit)"/>';
+    kit.stage.append(kit.h('<div class="ground"><div class="air"></div><div class="dawn heart-dawn"></div>' +
+      '<svg class="art heart-far" viewBox="0 0 1920 1080">' + this.stars.markup + W.hills(kit, 6, 'heart-hills') + '</svg>' +
+      '<div class="pool heart-pool" style="left:170px;top:150px;width:740px;height:740px"></div>' +
+      '<svg class="art heart-mid" viewBox="0 0 1920 1080"><defs><linearGradient id="heart-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--gold-lit)"/><stop offset="1" style="stop-color:var(--main)"/></linearGradient></defs>' +
+        tablet('heart-t1', 330) + tablet('heart-t2', 570) +
+        '<g class="heart-h"><path d="M0 120 C-50 80 -180 10 -160 -76 C-144 -140 -44 -150 0 -76 C44 -150 144 -140 160 -76 C180 10 50 80 0 120 Z" fill="url(#heart-gold)"/><path d="M-120 -96 C-100 -122 -60 -124 -36 -100" style="fill:none;stroke:var(--second);stroke-width:8;stroke-linecap:round;opacity:.5"/>' + script + '</g>' +
+        '<path class="heart-path" pathLength="1" d="M40 960 C240 930 380 980 560 950 S860 920 1040 950" style="fill:none;stroke:var(--gold-lit);stroke-width:5;stroke-linecap:round;stroke-dasharray:1 1"/>' +
+        '<g class="heart-m1">' + sparkle(190, 900, 16) + sparkle(228, 872, 11) + sparkle(160, 866, 9) + sparkle(250, 912, 7) + '</g>' +
+        '<g class="heart-m2" transform="translate(540 912)"><path d="M-36 20 L-40 -16 L-19 4 L0 -24 L19 4 L40 -16 L36 20 Z" style="fill:var(--main)"/><rect x="-38" y="18" width="76" height="10" rx="3" style="fill:var(--gold-lit)"/></g>' +
+        '<g class="heart-m3" transform="translate(880 890)"><path d="M-6 -46 h12 v92 h-12z M-28 -22 h56 v12 h-56z" style="fill:var(--gold-lit)"/></g>' +
+        this.motes.markup + '</svg>' +
+      '<div class="calm right"></div><div class="edge"></div>' +
+      '<div class="words" style="right:100px;top:150px;width:820px"><p class="verse heart-v">„Ci iată legământul pe care-l voi face cu casa lui Israel după zilele acelea, zice Domnul: Voi pune Legea Mea înăuntrul lor, o voi scrie în inima lor; și Eu voi fi Dumnezeul lor, iar ei vor fi poporul Meu.”</p><p class="ref heart-r">Ieremia 31:33</p></div></div>'));
+    const q = (s) => kit.stage.querySelector(s), qa = (s) => [...kit.stage.querySelectorAll(s)];
+    this.stars.bind(q('.stars'));
+    this.motes.bind(q('.motes'));
+    this.halves = [['.heart-t1-l', -1], ['.heart-t1-r', 1], ['.heart-t2-l', -1], ['.heart-t2-r', 1]].map(([s, d], i) => ({ el: q(s), d, i }));
+    Object.assign(this, { far: q('.heart-far'), mid: q('.heart-mid'), cracks: qa('.heart-crack'), h: q('.heart-h'), sc: qa('.heart-sc'), path: q('.heart-path'),
+      m: [q('.heart-m1'), q('.heart-m2'), q('.heart-m3')], pool: q('.heart-pool'), dawn: q('.heart-dawn'), verse: q('.heart-v'), ref: q('.heart-r') });
+    this.mid.style.transformOrigin = '540px 560px';
+  },
+  render(t) {
+    const push = eio(seg(t, 0, 24));
+    this.far.style.transform = 'scale(' + lerp(1.0, 1.02, push) + ')';
+    this.mid.style.transform = 'scale(' + lerp(1.0, 1.05, push) + ')';
+    const dawn = eio(seg(t, 15, 24));
+    this.dawn.style.opacity = (0.85 * dawn).toFixed(3);
+    this.stars.render(t, 1 - 0.8 * dawn);
+    this.motes.render(t, eo(seg(t, 8, 11)));
+    this.cracks.forEach((c, i) => { c.style.strokeDashoffset = (1 - eio(seg(t, 4.2 + i * 0.4, 5.4 + i * 0.4))).toFixed(4); c.style.opacity = 1 - seg(t, 6.2, 7.2); });
+    for (const hv of this.halves) {
+      const b = ei(seg(t, 5.9 + (hv.i % 2) * 0.15, 8.4));
+      hv.el.setAttribute('transform', 'translate(' + (hv.d * 70 * b + (hv.i < 2 ? 40 : -40) * b).toFixed(1) + ' ' + (60 * b).toFixed(1) + ') rotate(' + (hv.d * 14 * b).toFixed(2) + ' 90 300)');
+      hv.el.style.opacity = (1 - eo(seg(t, 6.4, 8.6))).toFixed(3);
+    }
+    const hs = t < 7.8 ? 0.5 : lerp(0.5, 1, eob(seg(t, 7.8, 10.2), 1.5));
+    this.h.setAttribute('transform', 'translate(540 500) scale(' + (hs * kit.breathe(t, 0.015, 3)).toFixed(4) + ')');
+    this.h.style.opacity = eo(seg(t, 7.8, 8.8));
+    this.sc.forEach((s, i) => { s.style.strokeDashoffset = (1 - eio(seg(t, 10 + i * 1.1, 11.6 + i * 1.1))).toFixed(4); });
+    this.pool.style.opacity = 0.2 + 0.55 * eo(seg(t, 7.6, 10.5)) + 0.05 * Math.sin(t * 0.9);
+    const pr = eio(seg(t, 14, 20));
+    this.path.style.strokeDashoffset = (1 - pr).toFixed(4);
+    [0.15, 0.5, 0.82].forEach((at, i) => {
+      const a = seg(pr, at - 0.06, at + 0.06), el = this.m[i];
+      el.style.opacity = eo(a);
+      el.setAttribute('transform', 'translate(' + [0, 540, 880][i] + ' ' + ([0, 912, 890][i] + lerp(16, 0, eob(a, 1.6))).toFixed(1) + ')');
+    });
+    TextFx.fadeFromRight(this.verse, t, -0.5);
+    this.ref.style.opacity = eo(seg(t, 6.2, 7));
+  },
+});
+})(kit);
+
+/* ---------- 3. Acts 1:8 ---------- */
+(function (kit) {
+const { seg, eo, ei, eio, eob, lerp, TextFx } = kit;
+Object.assign(W, {
+  dove(cls) {
+    return '<g class="' + cls + '"><path d="M-70 -6 C-66 -20 -50 -22 -44 -12 C-20 -18 20 -16 44 -8 L84 -22 L72 0 L86 12 L42 10 C10 24 -40 18 -56 4 L-74 2 Z" style="fill:var(--second)"/><path d="M-74 -9 L-88 -4 L-72 -1 Z" style="fill:var(--main)"/><circle cx="-60" cy="-9" r="2.6" style="fill:var(--ground)"/><path d="M-30 8 C0 16 30 12 44 6" style="fill:none;stroke:var(--stone-lit);stroke-width:3;opacity:.6"/>' +
+      '<g class="' + cls + '-wing" transform="translate(-4 -12)"><path d="M0 0 C16 -54 66 -92 124 -88 C104 -70 96 -58 88 -40 C70 -36 60 -22 52 -12 C34 -8 18 -2 0 0 Z" style="fill:var(--second)"/><path d="M20 -12 C40 -40 70 -66 110 -80" style="fill:none;stroke:var(--stone-lit);stroke-width:3;opacity:.55"/></g></g>';
+  },
+});
+kit.scene('spirit', {
+  init(kit) {
+    kit.css('.spirit-li::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--main);margin-right:18px;vertical-align:middle}');
+    this.stars = W.stars(kit, 31, 120, 600);
+    this.motes = W.motes(kit, 13, 26, 1120, 1680, 300, 900);
+    const lands = (dx) => ['M40 -60 C80 -110 150 -90 160 -40 C170 0 120 20 90 60 C60 30 20 0 40 -60 Z', 'M-150 -20 C-120 -70 -60 -60 -50 -10 C-40 40 -90 90 -130 70 C-160 40 -170 10 -150 -20 Z', 'M-40 90 C0 70 60 90 70 130 C40 170 -20 160 -40 90 Z', 'M200 40 C240 20 280 60 250 100 C220 120 190 90 200 40 Z'].map(d => '<path d="' + d + '" transform="translate(' + dx + ' 0)" style="fill:color-mix(in srgb, var(--main) 35%, var(--hill-far))"/>').join('');
+    let flames = '';
+    [-150, -80, 0, 80, 150].forEach((x, i) => { flames += '<g class="spirit-f" data-x="' + x + '">' + W.flame('spirit-flame' + i) + '</g>'; });
+    const tendrils = ['M1180 860 C1120 780 1170 700 1230 720', 'M1290 880 C1260 800 1320 760 1350 790', 'M1460 880 C1500 790 1440 740 1410 770', 'M1610 850 C1690 770 1630 690 1570 720', 'M1360 900 C1370 840 1420 830 1440 860'].map(d => '<path class="spirit-td" pathLength="1" d="' + d + '" style="fill:none;stroke:color-mix(in srgb, var(--ground) 85%, var(--second));stroke-width:12;stroke-linecap:round;stroke-dasharray:1 1"/>').join('');
+    let rings = '';
+    for (let i = 0; i < 3; i++) rings += '<circle class="spirit-ring" cx="1330" cy="530" style="fill:none;stroke:var(--main);stroke-width:' + (6 - i * 1.5) + '"/>';
+    kit.stage.append(kit.h('<div class="ground"><div class="air"></div><div class="dawn spirit-dawn"></div>' +
+      '<svg class="art spirit-far" viewBox="0 0 1920 1080">' + this.stars.markup + W.hills(kit, 14, 'spirit-hills') + '</svg>' +
+      '<div class="pool spirit-pool" style="left:1000px;top:200px;width:800px;height:800px"></div>' +
+      '<svg class="art spirit-mid" viewBox="0 0 1920 1080"><defs><clipPath id="spirit-clip"><circle cx="1400" cy="610" r="250"/></clipPath></defs>' +
+        '<g class="spirit-globe"><circle cx="1400" cy="610" r="250" style="fill:color-mix(in srgb, var(--accent) 45%, var(--ground))"/><g clip-path="url(#spirit-clip)"><g class="spirit-lands">' + lands(1400) + lands(1900) + '</g>' +
+        [0, 1, 2, 3].map(i => '<ellipse class="spirit-mer" cx="1400" cy="610" ry="250" style="fill:none;stroke:var(--second);stroke-width:2;opacity:.18"/>').join('') +
+        '<path d="M1150 610 H1650 M1170 500 H1630 M1170 720 H1630" style="stroke:var(--second);stroke-width:2;opacity:.14"/><circle cx="1500" cy="700" r="260" style="fill:var(--ground);opacity:.35"/></g><circle cx="1400" cy="610" r="250" style="fill:none;stroke:var(--gold-lit);stroke-width:3;opacity:.45"/></g>' +
+        tendrils + rings + '<circle class="spirit-pt" cx="1330" cy="530" r="9" style="fill:var(--gold-lit)"/>' +
+        '<g class="spirit-flames" transform="translate(1400 330)">' + flames + '</g>' + W.dove('spirit-dove') + this.motes.markup + '</svg>' +
+      '<div class="calm" style="left:0"></div><div class="edge"></div>' +
+      '<div class="words" style="left:110px;top:130px;width:780px"><p class="verse spirit-v">„Ci voi veți primi o putere, când Se va pogorî Duhul Sfânt peste voi, și-Mi veți fi martori în Ierusalim, în toată Iudeea, în Samaria și până la marginile pământului.”</p><p class="ref spirit-r">Faptele Apostolilor 1:8</p>' +
+      '<p class="list spirit-li spirit-l1">Ierusalim</p><p class="list spirit-li spirit-l2">Toată Iudeea și Samaria</p><p class="list spirit-li spirit-l3">Până la marginile pământului</p></div></div>'));
+    const q = (s) => kit.stage.querySelector(s), qa = (s) => [...kit.stage.querySelectorAll(s)];
+    this.stars.bind(q('.stars'));
+    this.motes.bind(q('.motes'));
+    Object.assign(this, { far: q('.spirit-far'), mid: q('.spirit-mid'), lands: q('.spirit-lands'), mers: qa('.spirit-mer'), tds: qa('.spirit-td'), rings: qa('.spirit-ring'), pt: q('.spirit-pt'),
+      flames: qa('.spirit-f'), dove: q('.spirit-dove'), wing: q('.spirit-dove-wing'), pool: q('.spirit-pool'), dawn: q('.spirit-dawn'), verse: q('.spirit-v'), ref: q('.spirit-r'), lis: [q('.spirit-l1'), q('.spirit-l2'), q('.spirit-l3')] });
+    this.mid.style.transformOrigin = '1400px 600px';
+  },
+  render(t) {
+    const push = eio(seg(t, 0, 22));
+    this.far.style.transform = 'scale(' + lerp(1.0, 1.02, push) + ')';
+    this.mid.style.transform = 'scale(' + lerp(1.0, 1.04, push) + ')';
+    this.dawn.style.opacity = (0.5 + 0.3 * eio(seg(t, 0, 22))).toFixed(3);
+    this.stars.render(t, 0.35);
+    this.motes.render(t, eo(seg(t, 9, 12)));
+    this.lands.setAttribute('transform', 'translate(' + (-((t * 22) % 500)).toFixed(1) + ' 0)');
+    this.mers.forEach((m, i) => { const ph = t * 0.35 + i * Math.PI / 4; m.setAttribute('rx', (250 * Math.abs(Math.cos(ph))).toFixed(1)); });
+    const d = eio(seg(t, -0.6, 6)), dx = lerp(1880, 1400, d), dy = lerp(-20, 250, d) - 120 * Math.sin(Math.PI * d) * 0.4 + 8 * Math.sin(t * 1.4);
+    this.dove.setAttribute('transform', 'translate(' + dx.toFixed(1) + ' ' + dy.toFixed(1) + ') rotate(' + lerp(14, -4, d).toFixed(2) + ')');
+    const flap = lerp(1, 0.35, seg(t, 4, 6.5));
+    this.wing.setAttribute('transform', 'translate(-4 -12) rotate(' + (-12 + 26 * flap * Math.sin(t * 7)).toFixed(2) + ')');
+    this.flames.forEach((f, i) => {
+      const a = eob(seg(t, 6 + i * 0.25, 6.8 + i * 0.25), 1.6), x = +f.dataset.x, y = Math.abs(x) * 0.25 + 40;
+      f.setAttribute('transform', 'translate(' + x + ' ' + y.toFixed(1) + ') scale(' + (0.55 * a * (1 + 0.07 * Math.sin(t * 6 + i))).toFixed(3) + ' ' + (0.55 * a * (1 + 0.1 * Math.sin(t * 5 + i * 2))).toFixed(3) + ')');
+    });
+    this.tds.forEach((p, i) => { const b = eio(seg(t, 8.6 + i * 0.3, 10.4 + i * 0.3)); p.style.strokeDashoffset = (-b).toFixed(4); p.style.opacity = (0.8 * (1 - b)).toFixed(3); });
+    this.pt.style.opacity = eo(seg(t, 9.6, 10.2));
+    this.pt.setAttribute('r', (9 * kit.breathe(t, 0.1, 2)).toFixed(2));
+    [10.5, 13, 15.5].forEach((at, i) => {
+      const a = eo(seg(t, at, at + 1.6)), r = lerp(10, [90, 200, 340][i], a) * kit.breathe(t, 0.01, 3);
+      this.rings[i].setAttribute('r', r.toFixed(1));
+      this.rings[i].style.opacity = (a * 0.7).toFixed(3);
+      const l = this.lis[i], b = eo(seg(t, at + 0.2, at + 0.8));
+      l.style.opacity = b;
+      l.style.transform = 'translateX(' + lerp(30, 0, b).toFixed(1) + 'px)';
+    });
+    this.pool.style.opacity = 0.25 + 0.5 * eo(seg(t, 6, 10)) + 0.05 * Math.sin(t * 0.9);
+    TextFx.fadeFromRight(this.verse, t, -0.5);
+    this.ref.style.opacity = eo(seg(t, 4.8, 5.6));
+  },
+});
+})(kit);
+
+/* ---------- 4. Hebrews 1 ---------- */
+(function (kit) {
+const { seg, eo, ei, eio, eob, lerp } = kit;
+kit.scene('son', {
+  init(kit) {
+    this.stars = W.stars(kit, 41, 170, 760);
+    this.motes = W.motes(kit, 17, 20, 1100, 1660, 260, 900);
+    const r = kit.rng(77);
+    this.frags = Array.from({ length: 14 }, () => ({ x: 1000 + r() * 860, y: 120 + r() * 700, w: 70 + r() * 50, h: 40 + r() * 22, rot: (r() - 0.5) * 50, dr: (r() - 0.5) * 30, ph: r() * 6.28, at: 0.8 + r() * 1.6 }));
+    const frag = (f) => '<g class="son-frag"><path d="M0 0 L' + f.w + ' 4 L' + (f.w - 6) + ' ' + f.h + ' L4 ' + (f.h - 3) + ' Z" style="fill:var(--parch)"/><path d="M10 14 H' + (f.w - 18) + ' M10 ' + (f.h - 14) + ' H' + (f.w - 30) + '" style="stroke:var(--parch-dark);stroke-width:4;stroke-linecap:round;opacity:.55"/></g>';
+    let winds = '';
+    for (let i = 0; i < 4; i++) {
+      const rx = 300 + i * 46, ry = 140 + i * 26, cx = 1380, cy = 520;
+      winds += '<path class="son-wind" pathLength="1" transform="rotate(' + (i * 14 - 20) + ' 1380 520)" d="M' + (cx - rx) + ' ' + cy + ' A' + rx + ' ' + ry + ' 0 1 1 ' + (cx + rx) + ' ' + cy + ' A' + rx + ' ' + ry + ' 0 1 1 ' + (cx - rx) + ' ' + cy + '" style="fill:none;stroke:color-mix(in srgb, var(--accent) 70%, var(--ground));stroke-width:' + (6 - i) + ';stroke-linecap:round;stroke-dasharray:.22 .78"/>';
+    }
+    let flames = '';
+    for (let i = 0; i < 6; i++) flames += '<g class="son-fl">' + W.flame('son-flame' + i) + '</g>';
+    const lands = '<path d="M-40 -30 C-20 -50 10 -40 14 -20 C18 0 -6 10 -20 26 C-34 10 -50 -10 -40 -30 Z M30 10 C46 0 62 14 56 34 C44 46 26 34 30 10 Z" style="fill:var(--hill-mid)"/>';
+    kit.stage.append(kit.h('<div class="ground"><div class="air"></div><div class="dawn son-dawn"></div>' +
+      '<svg class="art son-heaven" viewBox="0 0 1920 1080"><g class="son-sky"><rect x="-20" y="-20" width="1960" height="860" style="fill:var(--sky-top)"/>' + this.stars.markup + '</g><g class="son-roll"><rect x="-20" y="-26" width="1960" height="52" rx="26" style="fill:var(--hill-far)"/><rect x="-20" y="-10" width="1960" height="8" style="fill:var(--ground);opacity:.5"/></g></svg>' +
+      '<svg class="art son-far" viewBox="0 0 1920 1080">' + W.hills(kit, 21, 'son-hills') + '</svg>' +
+      '<div class="pool son-pool" style="left:1000px;top:140px;width:760px;height:760px"></div>' +
+      '<svg class="art son-mid" viewBox="0 0 1920 1080"><defs><clipPath id="son-gclip"><circle r="70"/></clipPath></defs>' +
+        '<g class="son-winds">' + winds + '</g>' +
+        '<g class="son-throne" transform="translate(1380 760)"><path d="M-120 0 V-250 Q-120 -296 -74 -296 H74 Q120 -296 120 -250 V0 Z" style="fill:var(--rod)"/><path d="M-96 -20 V-240 Q-96 -272 -66 -272 H66 Q96 -272 96 -240 V-20 Z" style="fill:none;stroke:var(--gold-lit);stroke-width:4;opacity:.6"/><rect x="-160" y="-24" width="320" height="40" rx="6" style="fill:var(--parch-dark)"/><rect x="-200" y="16" width="400" height="36" rx="6" style="fill:var(--rod)"/><rect x="-240" y="52" width="480" height="36" rx="6" style="fill:var(--parch-dark);opacity:.85"/></g>' +
+        '<g class="son-scepter"><rect x="-6" y="-330" width="12" height="330" rx="6" style="fill:var(--gold-lit)"/><rect x="-12" y="-250" width="24" height="10" rx="4" style="fill:var(--main)"/><rect x="-12" y="-90" width="24" height="10" rx="4" style="fill:var(--main)"/><circle cy="-350" r="22" style="fill:var(--main)"/><circle cx="-7" cy="-357" r="6" style="fill:var(--ground);opacity:.6"/></g>' +
+        '<rect class="son-hold" x="1356" y="560" width="48" height="280" rx="24" style="fill:var(--gold-lit);opacity:.25"/>' +
+        '<g class="son-globe"><circle r="70" style="fill:color-mix(in srgb, var(--accent) 35%, var(--ground))"/><g clip-path="url(#son-gclip)"><g class="son-lands">' + lands + '<g transform="translate(160 0)">' + lands + '</g></g></g><circle r="70" style="fill:none;stroke:var(--second);stroke-width:3;opacity:.5"/><ellipse cy="84" rx="110" ry="14" style="fill:none;stroke:var(--gold-lit);stroke-width:5"/></g>' +
+        '<g class="son-light"><circle cx="1380" cy="540" r="120" style="fill:var(--main);opacity:.3"/><circle cx="1380" cy="540" r="78" style="fill:var(--gold-lit);opacity:.8"/><circle cx="1380" cy="540" r="46" style="fill:var(--second)"/></g>' +
+        '<g class="son-flames">' + flames + '</g>' +
+        this.frags.map(frag).join('') + this.motes.markup + '</svg>' +
+      '<div class="calm" style="left:0"></div><div class="edge"></div>' +
+      '<div class="words son-a" style="left:110px;top:200px;width:800px"><p class="verse son-va">După ce a vorbit în vechime părinților noștri prin proroci, în multe rânduri și în multe chipuri, Dumnezeu, la sfârșitul acestor zile, ne-a vorbit prin Fiul.</p><p class="ref son-ra">Evrei 1:1–2</p></div>' +
+      '<div class="words son-b" style="left:110px;top:220px;width:800px"><p class="verse son-vb">El, care este oglindirea slavei Lui și întipărirea Ființei Lui și care ține toate lucrurile cu cuvântul puterii Lui…</p><p class="ref son-rb">Evrei 1:3</p><p class="list son-lb">„Scaunul Tău de domnie, Dumnezeule, este în vecii vecilor.” — 1:8</p></div>' +
+      '<div class="words son-c" style="left:110px;top:200px;width:800px"><p class="verse son-vc">„La început, Tu, Doamne, ai întemeiat pământul, și cerurile sunt lucrarea mâinilor Tale… Dar Tu rămâi Același, și anii Tăi nu se vor sfârși.”</p><p class="ref son-rc">Evrei 1:10, 12</p></div></div>'));
+    const q = (s) => kit.stage.querySelector(s), qa = (s) => [...kit.stage.querySelectorAll(s)];
+    this.stars.bind(q('.stars'));
+    this.motes.bind(q('.motes'));
+    qa('.son-frag').forEach((el, i) => { this.frags[i].el = el; });
+    Object.assign(this, { sky: q('.son-sky'), roll: q('.son-roll'), far: q('.son-far'), mid: q('.son-mid'), throne: q('.son-throne'), scepter: q('.son-scepter'), light: q('.son-light'), pool: q('.son-pool'), dawn: q('.son-dawn'),
+      winds: qa('.son-wind'), windsG: q('.son-winds'), fls: qa('.son-fl'), globe: q('.son-globe'), lands: q('.son-lands'), hold: q('.son-hold'),
+      a: q('.son-a'), b: q('.son-b'), c: q('.son-c'), va: q('.son-va'), vb: q('.son-vb'), vc: q('.son-vc'), rb: q('.son-rb'), lb: q('.son-lb'), rc: q('.son-rc') });
+    this.mid.style.transformOrigin = '1380px 560px';
+  },
+  render(t) {
+    const push = eio(seg(t, 0, 24));
+    this.far.style.transform = 'scale(' + lerp(1.0, 1.02, push) + ')';
+    this.mid.style.transform = 'scale(' + lerp(1.0, 1.05, push) + ')';
+    this.stars.render(t);
+    this.motes.render(t, eo(seg(t, 8, 10)));
+    for (const f of this.frags) {
+      const g = eio(seg(t, f.at, f.at + 3.4)), dx = 14 * Math.sin(t * 0.5 + f.ph), dy = 10 * Math.cos(t * 0.4 + f.ph);
+      const x = lerp(f.x + dx, 1380 - f.w * 0.1, g), y = lerp(f.y + dy, 540 - f.h * 0.1, g), s = lerp(1, 0.2, g), rot = lerp(f.rot + f.dr * Math.sin(t * 0.3), 0, g);
+      f.el.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + rot.toFixed(2) + ') scale(' + s.toFixed(3) + ')');
+      f.el.style.opacity = (1 - seg(g, 0.75, 1)).toFixed(3);
+    }
+    const L = eob(seg(t, 4.2, 6.6), 1.5);
+    this.light.style.transformOrigin = '1380px 540px';
+    this.light.style.transform = 'scale(' + (lerp(0.2, 1, L) * kit.breathe(t, 0.02, 3)).toFixed(4) + ')';
+    this.light.style.opacity = eo(seg(t, 4, 5.2));
+    this.pool.style.opacity = 0.15 + 0.6 * eo(seg(t, 4.2, 7)) + 0.05 * Math.sin(t * 0.9);
+    const th = eo(seg(t, 6.8, 9));
+    this.throne.setAttribute('transform', 'translate(1380 ' + lerp(800, 760, th).toFixed(1) + ')');
+    this.throne.style.opacity = th;
+    const sp = eob(seg(t, 9, 10.4), 1.4);
+    this.scepter.setAttribute('transform', 'translate(1590 780) rotate(' + lerp(-24, 8, sp).toFixed(2) + ')');
+    this.scepter.style.opacity = eo(seg(t, 9, 9.6));
+    const gl = eo(seg(t, 8.2, 9.8));
+    this.globe.setAttribute('transform', 'translate(1380 ' + lerp(940, 900, gl).toFixed(1) + ') scale(' + kit.breathe(t, 0.01, 3).toFixed(4) + ')');
+    this.globe.style.opacity = gl;
+    this.hold.style.opacity = (0.28 * gl).toFixed(3);
+    this.lands.setAttribute('transform', 'translate(' + (-((t * 18) % 160)).toFixed(1) + ' 0)');
+    this.windsG.style.opacity = (0.6 * eo(seg(t, 9.6, 11.6))).toFixed(3);
+    this.winds.forEach((w, i) => { w.style.strokeDashoffset = (-(t * (0.07 + i * 0.015) + i * 0.25)).toFixed(4); });
+    this.fls.forEach((f, i) => {
+      const a = eob(seg(t, 10.4 + i * 0.3, 11.2 + i * 0.3), 1.6), ang = t * 0.3 + i * Math.PI / 3, x = 1380 + 270 * Math.cos(ang), y = 520 + 120 * Math.sin(ang);
+      const bow = 18 * Math.sin(t * 1.1 + i);
+      f.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + (-Math.cos(ang) * 22 + bow * 0.4).toFixed(2) + ') scale(' + (0.42 * a * (1 + 0.06 * Math.sin(t * 6 + i))).toFixed(3) + ')');
+    });
+    const roll = eio(seg(t, 15.8, 21)), top = lerp(840, -60, roll);
+    this.sky.style.transformOrigin = '960px 0px';
+    this.sky.style.transform = 'scaleY(' + Math.max(0.001, top / 840).toFixed(4) + ')';
+    this.roll.setAttribute('transform', 'translate(0 ' + top.toFixed(1) + ')');
+    this.roll.style.opacity = seg(t, 15.4, 16) * (1 - seg(t, 20.6, 21.2));
+    this.dawn.style.opacity = (0.8 * eo(seg(t, 15.4, 20.5))).toFixed(3);
+    const outA = seg(t, 7.2, 7.8), outB = seg(t, 15, 15.6);
+    this.a.style.opacity = 1 - eo(outA);
+    this.a.style.transform = 'translateX(' + (-30 * ei(outA)).toFixed(1) + 'px)';
+    kit.TextFx.fadeFromRight(this.va, t, -0.5);
+    this.b.style.opacity = t < 7.8 ? 0 : 1 - eo(outB);
+    this.b.style.transform = 'translateX(' + (-30 * ei(outB)).toFixed(1) + 'px)';
+    kit.TextFx.fadeFromRight(this.vb, t, 7.8);
+    this.rb.style.opacity = eo(seg(t, 10.4, 11));
+    this.lb.style.opacity = eo(seg(t, 10.8, 11.6));
+    this.c.style.opacity = t < 15.6 ? 0 : 1;
+    kit.TextFx.fadeFromRight(this.vc, t, 15.6);
+    this.rc.style.opacity = eo(seg(t, 19, 19.8));
+  },
+});
+})(kit);
+
+/* ---------- 5. Isaiah 9:6-7 ---------- */
+(function (kit) {
+const { seg, eo, eio, eob, lerp, TextFx } = kit;
+kit.scene('child', {
+  init(kit) {
+    this.stars = W.stars(kit, 53, 160, 760);
+    this.motes = W.motes(kit, 29, 24, 900, 1920, 600, 1060);
+    const r = kit.rng(91);
+    this.lights = Array.from({ length: 46 }, () => { const x = 40 + r() * 1840, y = 862 + r() * 190; return { x, y, s: 3 + r() * 4, at: 15.6 + Math.abs(x - 1450) / 1450 * 6 + r() * 0.6, ph: r() * 6.28 }; });
+    kit.stage.append(kit.h('<div class="ground"><div class="air"></div><div class="dawn child-dawn"></div>' +
+      '<svg class="art child-far" viewBox="0 0 1920 1080">' + this.stars.markup + W.hills(kit, 33, 'child-hills') + '<g class="child-lights">' + this.lights.map(l => '<circle cx="' + l.x.toFixed(0) + '" cy="' + l.y.toFixed(0) + '" r="' + l.s.toFixed(1) + '" style="fill:var(--gold-lit)"/>').join('') + '</g></svg>' +
+      '<div class="pool child-pool" style="left:1150px;top:-100px;width:600px;height:600px"></div>' +
+      '<div class="pool child-land" style="left:460px;top:720px;width:2000px;height:520px"></div>' +
+      '<svg class="art child-mid" viewBox="0 0 1920 1080"><g class="child-star"><path d="M0 -70 Q6 -6 70 0 Q6 6 0 70 Q-6 6 -70 0 Q-6 -6 0 -70 Z" style="fill:var(--gold-lit)"/><path d="M0 -34 Q4 -4 34 0 Q4 4 0 34 Q-4 4 -34 0 Q-4 -4 0 -34 Z" style="fill:var(--second)" transform="rotate(45)"/><circle r="12" style="fill:var(--second)"/></g>' + this.motes.markup + '</svg>' +
+      '<div class="calm" style="left:0"></div><div class="edge"></div>' +
+      '<div class="words" style="left:110px;top:140px;width:820px"><p class="verse child-v">Căci un Copil ni S-a născut, un Fiu ni S-a dat, și domnia va fi pe umărul Lui; Îl vor numi: „Minunat, Sfetnic, Dumnezeu tare, Părintele veșniciilor, Domn al păcii.” El va face ca domnia Lui să crească și o pace fără sfârșit va da scaunului de domnie al lui David și împărăției lui.</p><p class="ref child-r">Isaia 9:6–7</p></div>' +
+      '<div class="words" style="right:110px;top:330px;width:780px;gap:16px"><p class="name child-n1" style="font-size:52px">Minunat</p><p class="name child-n2" style="font-size:52px">Sfetnic</p><p class="name child-n3" style="font-size:52px">Dumnezeu tare</p><p class="name child-n4" style="font-size:52px">Părintele veșniciilor</p><p class="name child-n5" style="font-size:52px">Domn al păcii</p></div></div>'));
+    const q = (s) => kit.stage.querySelector(s);
+    this.stars.bind(q('.stars'));
+    this.motes.bind(q('.motes'));
+    [...q('.child-lights').children].forEach((el, i) => { this.lights[i].el = el; });
+    Object.assign(this, { far: q('.child-far'), mid: q('.child-mid'), star: q('.child-star'), pool: q('.child-pool'), land: q('.child-land'), dawn: q('.child-dawn'), verse: q('.child-v'), ref: q('.child-r'),
+      names: [1, 2, 3, 4, 5].map(i => q('.child-n' + i)) });
+  },
+  render(t) {
+    const push = eio(seg(t, 0, 24));
+    this.far.style.transform = 'scale(' + lerp(1.0, 1.025, push) + ')';
+    this.stars.render(t, 1 - 0.4 * seg(t, 16, 24));
+    this.motes.render(t, eo(seg(t, 16, 19)));
+    const rise = eio(seg(t, -1.5, 6.5)), sy = lerp(860, 210, rise), sx = lerp(1500, 1450, rise);
+    this.star.setAttribute('transform', 'translate(' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ') scale(' + (lerp(0.6, 1, rise) * kit.breathe(t, 0.04, 3)).toFixed(4) + ') rotate(' + (t * 2).toFixed(2) + ')');
+    this.pool.style.transform = 'translate(' + (sx - 1450).toFixed(1) + 'px,' + (sy - 200).toFixed(1) + 'px)';
+    this.pool.style.opacity = 0.5 + 0.2 * Math.sin(t * 0.8);
+    [8, 10, 12, 14, 16].forEach((at, i) => {
+      const a = seg(t, at, at + 0.8), el = this.names[i];
+      el.style.opacity = eo(a);
+      el.style.transform = 'translateY(' + lerp(26, 0, eob(a, 1.5)).toFixed(1) + 'px)';
+    });
+    for (const l of this.lights) {
+      const a = eo(seg(t, l.at, l.at + 0.9));
+      l.el.style.opacity = (a * (0.75 + 0.2 * Math.sin(t * 1.3 + l.ph))).toFixed(3);
+    }
+    const k = eio(seg(t, 15.5, 22.5));
+    this.land.style.opacity = (0.75 * k).toFixed(3);
+    this.land.style.transform = 'scaleX(' + lerp(0.2, 1.4, k).toFixed(3) + ')';
+    this.dawn.style.opacity = (0.55 * k).toFixed(3);
+    TextFx.fadeFromRight(this.verse, t, -0.5);
+    this.ref.style.opacity = eo(seg(t, 6.4, 7.2));
+  },
+});
+})(kit);
+
+/* ---------- the click-through player ---------- */
+const SPEED = 1.3;
+const order = [['promise', 22, '2 Corinteni 1:20'], ['heart', 24, 'Ieremia 31:33'], ['spirit', 22, 'Faptele Apostolilor 1:8'], ['son', 24, 'Evrei 1'], ['child', 24, 'Isaia 9:6–7']];
+const stageEl = document.getElementById('stage'), view = document.getElementById('view');
+const dotsEl = document.getElementById('dots'), hint = document.getElementById('hint');
+const scenes = order.map(([id, dur, label]) => {
+  const el = document.createElement('div');
+  el.className = 'scn';
+  stageEl.appendChild(el);
+  const sk = Object.assign(Object.create(kit), { stage: el, dur,
+    css(text) { const s = document.createElement('style'); s.textContent = text; el.appendChild(s); } });
+  const inst = Object.create(defs[id]);
+  inst.init(sk);
+  return { id, dur, label, el, inst, sk };
+});
+dotsEl.innerHTML = scenes.map((s, i) => '<button type="button" data-i="' + i + '" aria-label="Pasajul ' + (i + 1) + ': ' + s.label + '"></button>').join('');
+
+let cur = 0, t = 0, last = null;
+function go(i) {
+  cur = (i + scenes.length) % scenes.length; t = 0; last = null;
+  scenes.forEach((s, k) => s.el.classList.toggle('on', k === cur));
+  [...dotsEl.children].forEach((b, k) => b.setAttribute('aria-current', k === cur ? 'true' : 'false'));
+  hint.classList.remove('show');
+}
+function advance() {
+  const s = scenes[cur];
+  if (t < s.dur - 0.05) t = s.dur;
+  else go(cur + 1);
+}
+function fit() {
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stageEl.style.transform = 'translate(' + ((innerWidth - 1920 * k) / 2).toFixed(1) + 'px,' + ((innerHeight - 1080 * k) / 2).toFixed(1) + 'px) scale(' + k + ')';
+}
+function frame(now) {
+  if (last != null) t += Math.min(0.1, (now - last) / 1000) * SPEED;
+  last = now;
+  const s = scenes[cur];
+  try { s.inst.render(t, s.sk); } catch (e) { console.error(e); }
+  if (t >= s.dur) { hint.textContent = cur === scenes.length - 1 ? 'Click pentru a reîncepe' : 'Click pentru a continua'; hint.classList.add('show'); }
+  requestAnimationFrame(frame);
+}
+view.addEventListener('click', advance);
+document.getElementById('next').addEventListener('click', e => { e.stopPropagation(); go(cur + 1); });
+document.getElementById('prev').addEventListener('click', e => { e.stopPropagation(); go(cur - 1); });
+dotsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); go(+b.dataset.i); } });
+addEventListener('keydown', e => {
+  if ((e.key === ' ' || e.key === 'Enter') && e.target.closest && e.target.closest('button')) return;
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { e.preventDefault(); advance(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+});
+const fsBtn = document.getElementById('fs');
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOn = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+if (!fsOn) fsBtn.hidden = true;
+function toggleFs() {
+  if (!fsOn) return;
+  if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else { const r = document.documentElement; (r.requestFullscreen || r.webkitRequestFullscreen).call(r); }
+}
+function syncFs() {
+  const on = !!fsEl();
+  fsBtn.querySelector('.fs-in').style.display = on ? 'none' : '';
+  fsBtn.querySelector('.fs-out').style.display = on ? '' : 'none';
+  fsBtn.setAttribute('aria-label', on ? 'Ieșire din ecran complet' : 'Ecran complet');
+  fsBtn.title = on ? 'Ieșire din ecran complet (F)' : 'Ecran complet (F)';
+  fit();
+}
+fsBtn.addEventListener('click', e => { e.stopPropagation(); toggleFs(); });
+document.addEventListener('fullscreenchange', syncFs);
+document.addEventListener('webkitfullscreenchange', syncFs);
+addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); toggleFs(); } });
+addEventListener('resize', fit);
+fit();
+go(0);
+requestAnimationFrame(frame);
+view.focus({ preventScroll: true });
+}
+</script>
+</body>
+</html>
